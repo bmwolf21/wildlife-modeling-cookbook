@@ -1,8 +1,8 @@
 # Part 2 - Validating honestly
 
 The fastest way to fool yourself in ecological modeling is a cross-validation
-scheme that lets the model peek at neighbors in space or time. These patterns give
-you performance estimates that will hold up in the field.
+scheme that lets the model peek at neighbors in space, time, or identity. These
+patterns give you performance estimates that will hold up in the field.
 
 Source examples live in
 [kaggle-ml-tutorials](https://github.com/bmwolf21/kaggle-ml-tutorials).
@@ -37,7 +37,39 @@ reported 0.67: the 0.07 difference was pure optimism from ignoring space.
 
 ---
 
-## 7. Out-of-time evaluation for forecasts
+## 7. Leave-whole-individuals-out (group) cross-validation
+
+**Ecological problem.** The same individual is often measured more than once
+(repeat captures, relocations, multiple tag records), and each individual carries a
+persistent bias: its own tag calibration, its own held foraging layer, its own body
+plan. A random split scatters one animal's records across train and test, so the
+model memorizes that animal's bias and the score looks far better than it will on
+new animals. Same trap for repeated visits to a site or repeated passes along a
+path.
+
+**Technique.** Assign whole individuals (and, where they cluster, whole sites) to
+folds, so no individual appears in both train and test. This is the identity
+analogue of spatial-block CV.
+
+```r
+animals <- unique(df$animal_id)
+afold   <- setNames(sample(rep(1:5, length.out = length(animals))), animals)
+group_fold <- afold[as.character(df$animal_id)]   # leave-whole-animals-out CV
+# compare to a naive random-row fold to see the optimism you would have believed
+```
+
+Two worked examples quantify the optimism: a layered-position task scored 0.71 m
+under random-row CV but 0.86 to 1.92 m under leave-whole-path-out CV; a
+condition-scoring task scored 0.752 balanced accuracy under random-row CV but 0.729
+when whole animals were held out.
+
+**Worked examples:**
+[rogii-wellbore](https://github.com/bmwolf21/kaggle-ml-tutorials/blob/main/rogii-wellbore/wildlife_translation/03_layer_model.R),
+[s6e7-health](https://github.com/bmwolf21/kaggle-ml-tutorials/blob/main/s6e7-health/wildlife_translation/02_model_condition.R).
+
+---
+
+## 8. Out-of-time evaluation for forecasts
 
 **Ecological problem.** When forecasting counts forward (early warning, harvest
 setting), in-range cross-validation overstates skill, because every validation
@@ -62,7 +94,7 @@ in-range window predicted, a gap in-range tools simply cannot show you.
 
 ---
 
-## 8. Horizon-safe lag and rolling features
+## 9. Horizon-safe lag and rolling features
 
 **Ecological problem.** To forecast counts H periods ahead, you will not have the
 most recent H periods of data when the forecast is actually made. A lag shorter
@@ -87,7 +119,7 @@ df <- df %>% arrange(site, species, time_index) %>%
 
 ---
 
-## 9. Extrapolation-safe temporal features
+## 10. Extrapolation-safe temporal features
 
 **Ecological problem.** Tree models cannot predict beyond the range of values they
 saw in training. A raw time-index counter, a calendar year, or a monotonically
